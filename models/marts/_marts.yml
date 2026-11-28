@@ -1,0 +1,83 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: >
+      Customer dimension of observed location (SCD Type 2). Olist doesn't record address
+      changes: a new row starts when a customer's order ships to a ZIP code prefix different
+      from their previous order's, so a gift sent elsewhere also starts a new row. Filter on
+      is_current = true for each customer's latest observed location. Count customers with
+      customer_unique_id.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: customer_key
+        description: Surrogate key for one version of a customer's observed location.
+        data_type: string
+        constraints:
+          - type: not_null
+        data_tests:
+          - unique
+      - name: customer_unique_id
+        description: Identifies the person across orders. Use this, not customer_id, to count customers.
+        data_type: string
+        constraints:
+          - type: not_null
+      - name: observed_zip_code_prefix
+        description: ZIP code prefix the customer's orders shipped to during this version.
+        data_type: string
+      - name: observed_city
+        description: City the customer's orders shipped to during this version.
+        data_type: string
+      - name: observed_state
+        description: Two-letter Brazilian state the customer's orders shipped to during this version.
+        data_type: string
+      - name: valid_from
+        description: Purchase time of the first order shipped to this location.
+        data_type: timestamp
+      - name: valid_to
+        description: Purchase time of the first order shipped to a different location; null for the current version.
+        data_type: timestamp
+      - name: is_current
+        description: True for the customer's latest observed location.
+        data_type: boolean
+
+  - name: fct_order_items
+    description: >
+      One row per order line item (grain: order_id + order_item_id), from all orders including
+      canceled ones. Revenue is item price; freight is separate. Exclude order_status
+      'canceled' and 'unavailable' for sales reporting.
+    columns:
+      - name: order_id
+        description: The order this line item belongs to.
+        data_tests:
+          - not_null
+      - name: order_item_id
+        description: Line number within the order, starting at 1.
+      - name: product_id
+        description: Product sold on this line.
+      - name: seller_id
+        description: Seller who fulfilled this line.
+      - name: customer_key
+        description: Key of the customer's observed location at the time of the order (dim_customer).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: customer_unique_id
+        description: The person who placed the order.
+      - name: order_status
+        description: Current order status, such as delivered, shipped or canceled.
+      - name: order_purchase_timestamp
+        description: When the order was placed.
+      - name: order_date
+        description: Date the order was placed.
+      - name: product_category
+        description: Product category in English.
+      - name: price
+        description: Item price in Brazilian reais, excluding freight.
+      - name: freight_value
+        description: Freight charged for this item in Brazilian reais.

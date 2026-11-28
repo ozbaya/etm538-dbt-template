@@ -1,0 +1,18 @@
+name: etm538
+version: "1.0.0"
+config-version: 2
+profile: etm538
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+models:
+  etm538:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+      # Writes dbt descriptions into Unity Catalog, where Genie can read them
+      +persist_docs:
+        relation: true
+        columns: true
