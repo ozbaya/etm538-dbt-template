@@ -1,4 +1,6 @@
 -- One row per order line item. Grain: order_id + order_item_id.
+-- order_id is a degenerate dimension: it identifies the order but has no table of its own.
+-- purchase_date_key and delivered_date_key both join to dim_date (one dimension, two roles).
 select
     i.order_id,
     i.order_item_id,
@@ -8,7 +10,8 @@ select
     c.customer_unique_id,
     o.order_status,
     o.order_purchase_timestamp,
-    cast(o.order_purchase_timestamp as date) as order_date,
+    {{ date_key('o.order_purchase_timestamp') }} as purchase_date_key,
+    {{ date_key('o.order_delivered_customer_date') }} as delivered_date_key,
     p.category_name as product_category,
     i.price,
     i.freight_value

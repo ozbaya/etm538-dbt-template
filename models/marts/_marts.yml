@@ -1,6 +1,35 @@
 version: 2
 
 models:
+  - name: dim_date
+    description: >
+      One row per calendar day from 2016 to 2019. Facts join to it through date keys such as
+      purchase_date_key and delivered_date_key, so the same table plays several roles.
+    columns:
+      - name: date_key
+        description: The date as an integer, for example 20180315.
+        data_tests:
+          - unique
+          - not_null
+      - name: date_day
+        description: The calendar date.
+      - name: calendar_year
+        description: Calendar year, for example 2018.
+      - name: calendar_quarter
+        description: Calendar quarter, 1 to 4.
+      - name: month_number
+        description: Month, 1 to 12.
+      - name: month_name
+        description: Month name in English, for example March.
+      - name: year_month
+        description: Year and month, for example 2018-03.
+      - name: day_of_week_number
+        description: Day of the week, 1 (Sunday) to 7 (Saturday).
+      - name: day_name
+        description: Day name in English, for example Monday.
+      - name: is_weekend
+        description: True on Saturdays and Sundays.
+
   - name: dim_customer
     description: >
       Customer dimension of observed location (SCD Type 2). Olist doesn't record address
@@ -50,7 +79,7 @@ models:
       'canceled' and 'unavailable' for sales reporting.
     columns:
       - name: order_id
-        description: The order this line item belongs to.
+        description: The order this line item belongs to. A degenerate dimension; there is no order dimension table.
         data_tests:
           - not_null
       - name: order_item_id
@@ -73,8 +102,21 @@ models:
         description: Current order status, such as delivered, shipped or canceled.
       - name: order_purchase_timestamp
         description: When the order was placed.
-      - name: order_date
-        description: Date the order was placed.
+      - name: purchase_date_key
+        description: Date the order was placed, as a key to dim_date (dim_date in its purchase-date role).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: delivered_date_key
+        description: Date the order reached the customer, as a key to dim_date (dim_date in its delivery-date role). Null if not delivered.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
       - name: product_category
         description: Product category in English.
       - name: price
